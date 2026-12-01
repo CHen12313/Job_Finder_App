@@ -71,7 +71,7 @@ fun AppNavigation() {
                     onLoginClick = goToLogin,
                     onViewAllMatchesClick = { navigateToTab(BottomTab.Matches.route) },
                     onAllReportsClick = { navigateToTab(BottomTab.Reports.route) },
-                    onSeeAllSkillsClick = { navigateToTab(BottomTab.Skills.route)})
+                    onSeeAllSkillsClick = { navigateToTab(BottomTab.Skills.route) })
             }
             composable("login") {
                 LoginScreen(onLoggedIn = {
@@ -89,7 +89,12 @@ fun AppNavigation() {
             composable(BottomTab.Skills.route) {
                 SkillsScreen(onLoginClick = goToLogin)
             }
-            composable(BottomTab.Profile.route) { ProfileScreen() }
+            composable(BottomTab.Profile.route) {
+                ProfileScreen(
+                    onLoginClick = goToLogin,
+                    onLoggedOut = { navController.navigate("login") { popUpTo(0) } }
+                )
+            }
 
         }
     }
