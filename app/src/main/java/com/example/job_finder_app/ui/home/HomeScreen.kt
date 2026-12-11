@@ -48,6 +48,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val runState by viewModel.runState.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
         onRetry = viewModel::refresh,
@@ -62,7 +63,10 @@ fun HomeScreen(
                 onReady = { file -> openPdf(context, file) },
                 onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
             )
-        }
+        },
+        runState = runState,
+        onRunSearch = viewModel::runSearch,
+        onResetRun = viewModel::resetRun,
     )
 }
 
@@ -76,6 +80,9 @@ fun HomeContent(
     onViewAllMatchesClick: () -> Unit = {},
     onSeeAllSkillsClick: () -> Unit = {},
     onDownload: (Report) -> Unit = {},
+    runState: RunState = RunState.Idle,
+    onRunSearch: () -> Unit = {},
+    onResetRun: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -101,7 +108,17 @@ fun HomeContent(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                item { HeroCard(onRunSearch = {}, onAdjustSearch = {}) }
+                item {
+                    HeroCard(
+                        runState = runState,
+                        onRunSearch = onRunSearch,
+                        onAdjustSearch = {},
+                        onOpenReport = { id ->
+                            state.reports.find { it.runId == id }?.let(onDownload)
+                        },
+                        onReset = onResetRun
+                    )
+                }
                 item {
                     SetupCard(
                         state.setupStatus, onUploadCv = {},

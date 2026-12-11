@@ -7,6 +7,7 @@ import com.example.job_finder_app.data.remote.PersistentCookieJar
 import com.example.job_finder_app.data.repository.AuthRepository
 import com.example.job_finder_app.data.repository.HomeRepository
 import com.example.job_finder_app.data.repository.ReportRepository
+import com.example.job_finder_app.data.repository.RunRepository
 import com.example.job_finder_app.data.repository.SearchRepository
 import okhttp3.OkHttpClient
 
@@ -30,4 +31,6 @@ class AppContainer(context: Context) {
     val searchRepository = SearchRepository(api)
 
     val reportRepository = ReportRepository(api)
+
+    val runRepository = RunRepository(okHttpClient)
 }
