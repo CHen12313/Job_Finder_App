@@ -38,7 +38,7 @@ import java.time.format.DateTimeFormatter
 fun ReportRow(
     report: Report,
     onReportClick: (Int) -> Unit,
-    onDownloadClick: (Int) -> Unit,
+    onDownloadClick: (Report) -> Unit,
 ) {
     val formattedDate = LocalDate.parse(report.reportDate)
         .format(DateTimeFormatter.ofPattern("d MMM yyyy"))
@@ -86,7 +86,7 @@ fun ReportRow(
                 color = MaterialTheme.palette.muted
             )
         }
-        IconButton(onClick = { onDownloadClick(report.runId) }) {
+        IconButton(onClick = { onDownloadClick(report) }) {
             Icon(
                 imageVector = Icons.Default.Download,
                 contentDescription = "Download PDF",
@@ -101,7 +101,7 @@ fun RecentReportsCard(
     reports: List<Report>,
     onAllReportsClick: () -> Unit,
     onReportClick: (Int) -> Unit,
-    onDownloadClick: (Int) -> Unit,
+    onDownloadClick: (Report) -> Unit,
 ) {
     val recent = reports.take(3)
     Card(

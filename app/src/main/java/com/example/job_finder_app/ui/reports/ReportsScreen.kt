@@ -1,6 +1,7 @@
 package com.example.job_finder_app.ui.reports
 
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,23 +24,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.job_finder_app.data.model.Report
 import com.example.job_finder_app.ui.home.components.CenteredMessage
 import com.example.job_finder_app.ui.home.components.ReportRow
+import com.example.job_finder_app.ui.openPdf
 
 
 @Composable
-fun ReportsScreen(onLoginClick: () -> Unit, viewModel: ReportsViewModel = viewModel(factory = ReportsViewModel.Factory)) {
+fun ReportsScreen(
+    onLoginClick: () -> Unit,
+    viewModel: ReportsViewModel = viewModel(factory = ReportsViewModel.Factory)
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ReportsContent(state = state, onRetry = viewModel::refresh, onLoginClick = onLoginClick)
+    val context = LocalContext.current
+
+    ReportsContent(
+        state = state, onRetry = viewModel::refresh, onLoginClick = onLoginClick,
+        onDownload = { report ->
+            viewModel.download(
+                report,
+                context.cacheDir,
+                onReady = { file -> openPdf(context, file) },
+                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+            )
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportsContent(state: ReportsUiState, onRetry: () -> Unit, onLoginClick: () -> Unit) {
+fun ReportsContent(
+    state: ReportsUiState,
+    onRetry: () -> Unit,
+    onLoginClick: () -> Unit,
+    onDownload: (Report) -> Unit
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -70,13 +94,18 @@ fun ReportsContent(state: ReportsUiState, onRetry: () -> Unit, onLoginClick: () 
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        items(state.reports, key = {it.runId}) { report ->
+                        items(state.reports, key = { it.runId }) { report ->
                             Card(
                                 shape = RoundedCornerShape(20.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Box(Modifier.padding(16.dp)) { ReportRow(report, onReportClick = {}, onDownloadClick = {}) }
+                                Box(Modifier.padding(16.dp)) {
+                                    ReportRow(
+                                        report,
+                                        onReportClick = {},
+                                        onDownloadClick = { onDownload(report) })
+                                }
                             }
                         }
                     }

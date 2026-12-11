@@ -1,5 +1,6 @@
 package com.example.job_finder_app.ui.home
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,12 +28,14 @@ import com.example.job_finder_app.data.fake.fakeMatches
 import com.example.job_finder_app.data.fake.fakeReports
 import com.example.job_finder_app.data.fake.fakeSetupStatus
 import com.example.job_finder_app.data.fake.fakeSkills
+import com.example.job_finder_app.data.model.Report
 import com.example.job_finder_app.ui.home.components.CenteredMessage
 import com.example.job_finder_app.ui.home.components.HeroCard
 import com.example.job_finder_app.ui.home.components.RecentReportsCard
 import com.example.job_finder_app.ui.home.components.SetupCard
 import com.example.job_finder_app.ui.home.components.SkillsCard
 import com.example.job_finder_app.ui.home.components.TopMatchesCard
+import com.example.job_finder_app.ui.openPdf
 import com.example.job_finder_app.ui.theme.Job_Finder_AppTheme
 
 @Composable
@@ -43,13 +47,22 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     HomeContent(
         state = state,
         onRetry = viewModel::refresh,
         onLoginClick = onLoginClick,
         onViewAllMatchesClick = onViewAllMatchesClick,
         onAllReportsClick = onAllReportsClick,
-        onSeeAllSkillsClick = onSeeAllSkillsClick
+        onSeeAllSkillsClick = onSeeAllSkillsClick,
+        onDownload = { report ->
+            viewModel.download(
+                report,
+                context.cacheDir,
+                onReady = { file -> openPdf(context, file) },
+                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+            )
+        }
     )
 }
 
@@ -61,7 +74,8 @@ fun HomeContent(
     onLoginClick: () -> Unit = {},
     onAllReportsClick: () -> Unit = {},
     onViewAllMatchesClick: () -> Unit = {},
-    onSeeAllSkillsClick: () -> Unit = {}
+    onSeeAllSkillsClick: () -> Unit = {},
+    onDownload: (Report) -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -101,7 +115,7 @@ fun HomeContent(
                         reports = state.reports,
                         onAllReportsClick = onAllReportsClick,
                         onReportClick = {},
-                        onDownloadClick = {}
+                        onDownloadClick = onDownload
                     )
                 }
             }
