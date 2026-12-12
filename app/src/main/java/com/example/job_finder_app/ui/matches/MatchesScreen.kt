@@ -95,6 +95,7 @@ fun MatchesContent(
                 }
             }
 
+            // When users are not logged in
             MatchesUiState.NotLoggedIn -> CenteredMessage(
                 innerPadding,
                 "Log in to see your job matches.",
@@ -102,6 +103,7 @@ fun MatchesContent(
                 buttonText = "Log in"
             )
 
+            // Errors
             is MatchesUiState.Error -> CenteredMessage(innerPadding, state.message, onRetry)
         }
     }

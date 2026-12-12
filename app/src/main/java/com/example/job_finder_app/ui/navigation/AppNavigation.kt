@@ -23,6 +23,7 @@ import com.example.job_finder_app.ui.profile.ProfileScreen
 import com.example.job_finder_app.ui.reports.ReportsScreen
 import com.example.job_finder_app.ui.skills.SkillsScreen
 import com.example.job_finder_app.ui.theme.palette
+import com.example.job_finder_app.ui.jobdetail.JobDetailScreen
 
 @Composable
 fun AppNavigation() {
@@ -116,9 +117,4 @@ fun AppNavigation() {
 
         }
     }
-}
-
-@Composable
-fun JobDetailScreen(onBack: () -> Boolean, onLoginClick: () -> Unit) {
-    TODO("Not yet implemented")
 }
