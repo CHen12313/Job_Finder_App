@@ -5,6 +5,7 @@ import com.example.job_finder_app.data.remote.JobFinderApi
 import com.example.job_finder_app.data.remote.NetworkModule
 import com.example.job_finder_app.data.remote.PersistentCookieJar
 import com.example.job_finder_app.data.repository.AuthRepository
+import com.example.job_finder_app.data.repository.CvRepository
 import com.example.job_finder_app.data.repository.HomeRepository
 import com.example.job_finder_app.data.repository.ReportRepository
 import com.example.job_finder_app.data.repository.RunRepository
@@ -33,4 +34,6 @@ class AppContainer(context: Context) {
     val reportRepository = ReportRepository(api)
 
     val runRepository = RunRepository(okHttpClient)
+
+    val cvRepository = CvRepository(api)
 }

@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.job_finder_app.JobFinderApplication
-import com.example.job_finder_app.data.fake.fakeSetupStatus
 import com.example.job_finder_app.data.model.Report
 import com.example.job_finder_app.data.remote.NotLoggedInException
 import com.example.job_finder_app.data.remote.model.StreamFrame
@@ -40,16 +39,19 @@ class HomeViewModel(
             val matches = repository.getTopMatches()
             val skills = repository.getSkills()
             val reports = repository.listAllReports()
+            val setupStatus = repository.getSetupStatus()
 
-            val error =
-                matches.exceptionOrNull() ?: skills.exceptionOrNull() ?: reports.exceptionOrNull()
+            val error = matches.exceptionOrNull()
+                ?: skills.exceptionOrNull()
+                ?: reports.exceptionOrNull()
+                ?: setupStatus.exceptionOrNull()
 
             _uiState.value = when (error) {
                 null -> HomeUiState.Content(
                     matches.getOrThrow(),
                     skills.getOrThrow(),
                     reports.getOrThrow(),
-                    setupStatus = fakeSetupStatus
+                    setupStatus = setupStatus.getOrThrow()
                 )
 
                 is NotLoggedInException -> HomeUiState.NotLoggedIn
