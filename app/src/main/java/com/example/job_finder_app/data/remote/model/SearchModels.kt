@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class SearchParameters(
-    val region: String? = null,
-    val query: String? = null,
-    val where: String? = null,
+    val region: List<String> = emptyList(),
+    val query: List<String> = emptyList(),
+    val where: List<String> = emptyList(),
     @SerialName("extra_parameters") val extraParameters: JsonObject? = null
 )
 
@@ -22,9 +22,9 @@ data class FilterRules(
 
 @Serializable
 data class UploadParametersRequest(
-    val region: String?,
-    val query: String?,
-    val where: String?,
+    val region: List<String> = emptyList(),
+    val query: List<String> = emptyList(),
+    val where: List<String> = emptyList(),
     @SerialName("extra_parameters") val extraParameters: JsonObject? = null,
     @SerialName("filter_mode") val filterMode: String,
     @SerialName("blacklist_companies") val blacklistCompanies: List<String>,
@@ -36,7 +36,7 @@ data class UploadParametersResponse(
     val success: Boolean,
     val error: String? = null,
     val parameters: SearchParameters? = null,
-    val rules: FilterRules? = null
+    @SerialName("user_rules") val rules: FilterRules? = null
 )
 
 
@@ -44,6 +44,6 @@ data class UploadParametersResponse(
 data class GetSearchParametersResponse(
     val success: Boolean,
     @SerialName("search_parameters") val searchParameters: SearchParameters? = null,
-    @SerialName("filter_rule") val filterRules: FilterRules? = null,
-    @SerialName("subscription_type") val subscriptionType: String = "free"
+    @SerialName("user_filter_parameters") val filterRules: FilterRules? = null,
+    @SerialName("user_subscription_type") val subscriptionType: String = "free"
 )

@@ -21,6 +21,7 @@ import com.example.job_finder_app.ui.login.LoginScreen
 import com.example.job_finder_app.ui.matches.MatchesScreen
 import com.example.job_finder_app.ui.profile.ProfileScreen
 import com.example.job_finder_app.ui.reports.ReportsScreen
+import com.example.job_finder_app.ui.search.SearchSettingsScreen
 import com.example.job_finder_app.ui.skills.SkillsScreen
 import com.example.job_finder_app.ui.theme.palette
 
@@ -94,11 +95,18 @@ fun AppNavigation() {
                 ProfileScreen(
                     onLoginClick = goToLogin,
                     onLoggedOut = { navController.navigate("login") { popUpTo(0) } },
-                    onCvClick = { navController.navigate("cv") }
+                    onCvClick = { navController.navigate("cv") },
+                    onSearchSettingsClick = { navController.navigate("search_settings") }
                 )
             }
             composable("cv") {
                 CvScreen(
+                    onBack = { navController.popBackStack() },
+                    onLoginClick = goToLogin
+                )
+            }
+            composable("search_settings") {
+                SearchSettingsScreen(
                     onBack = { navController.popBackStack() },
                     onLoginClick = goToLogin
                 )

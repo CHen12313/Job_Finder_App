@@ -48,6 +48,7 @@ fun ProfileScreen(
     onLoginClick: () -> Unit,
     onLoggedOut: () -> Unit,
     onCvClick: () -> Unit = {},
+    onSearchSettingsClick: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -56,7 +57,8 @@ fun ProfileScreen(
         onRetry = viewModel::refresh,
         onLoginClick = onLoginClick,
         onLogout = { viewModel.logout(onLoggedOut) },
-        onCvClick = onCvClick)
+        onCvClick = onCvClick,
+        onSearchSettingsClick = onSearchSettingsClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +68,8 @@ fun ProfileContent(
     onRetry: () -> Unit,
     onLoginClick: () -> Unit,
     onLogout: () -> Unit,
-    onCvClick: () -> Unit = {}
+    onCvClick: () -> Unit = {},
+    onSearchSettingsClick: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -153,7 +156,7 @@ fun ProfileContent(
                         Column {
                             ProfileMenuRow(Icons.Default.Description, "Your CV", onClick = onCvClick)
                             HorizontalDivider(color = MaterialTheme.palette.line)
-                            ProfileMenuRow(Icons.Default.Tune, "Search settings", onClick = {})
+                            ProfileMenuRow(Icons.Default.Tune, "Search settings", onClick = onSearchSettingsClick)
                             HorizontalDivider(color = MaterialTheme.palette.line)
                             ProfileMenuRow(Icons.Default.Favorite, "Saved jobs", onClick = {})
                             HorizontalDivider(color = MaterialTheme.palette.line)
