@@ -4,6 +4,7 @@ import com.example.job_finder_app.data.remote.model.AuthUserResponse
 import com.example.job_finder_app.data.remote.model.GetSearchParametersResponse
 import com.example.job_finder_app.data.remote.model.JobCardPage
 import com.example.job_finder_app.data.remote.model.JobDetailDto
+import com.example.job_finder_app.data.remote.model.JobDetailResponse
 import com.example.job_finder_app.data.remote.model.JsonReportResponse
 import com.example.job_finder_app.data.remote.model.LoginRequest
 import com.example.job_finder_app.data.remote.model.ReportListResponse
@@ -78,4 +79,7 @@ interface JobFinderApi {
     @Multipart
     @POST("api/upload_cv")
     suspend fun uploadCv(@Part file: MultipartBody.Part): Response<UploadCvResponse>
+
+    @GET("api/get_report_job_section/{jobId}")
+    suspend fun getJobDetail(@Path("jobId") jobId: String): Response<JobDetailResponse>
 }

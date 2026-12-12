@@ -26,15 +26,26 @@ import com.example.job_finder_app.ui.theme.palette
 @Composable
 fun MatchesScreen(
     onLoginClick: () -> Unit,
+    onJobClick: (String) -> Unit,
     viewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MatchesContent(state = state, onRetry = viewModel::refresh, onLoginClick = onLoginClick)
+    MatchesContent(
+        state = state,
+        onRetry = viewModel::refresh,
+        onLoginClick = onLoginClick,
+        onJobClick = onJobClick
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MatchesContent(state: MatchesUiState, onRetry: () -> Unit, onLoginClick: () -> Unit) {
+fun MatchesContent(
+    state: MatchesUiState,
+    onRetry: () -> Unit,
+    onLoginClick: () -> Unit,
+    onJobClick: (String) -> Unit
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -69,8 +80,9 @@ fun MatchesContent(state: MatchesUiState, onRetry: () -> Unit, onLoginClick: () 
                         factory = { ctx ->
                             RecyclerView(ctx).apply {
                                 layoutManager = LinearLayoutManager(ctx)
-                                adapter =
-                                    JobAdapter(palette, onJobClick = { /* job detail later */ })
+                                adapter = JobAdapter(
+                                    palette,
+                                    onJobClick = { job -> onJobClick(job.jobId) })
                                 clipToPadding = false
                                 val pad = (16 * resources.displayMetrics.density).toInt()
                                 setPadding(pad, pad, pad, pad)
