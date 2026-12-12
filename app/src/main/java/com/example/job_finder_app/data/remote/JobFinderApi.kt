@@ -8,15 +8,20 @@ import com.example.job_finder_app.data.remote.model.JsonReportResponse
 import com.example.job_finder_app.data.remote.model.LoginRequest
 import com.example.job_finder_app.data.remote.model.ReportListResponse
 import com.example.job_finder_app.data.remote.model.SendCodeRequest
+import com.example.job_finder_app.data.remote.model.SetupStatusResponse
 import com.example.job_finder_app.data.remote.model.SkillsTrendResponse
 import com.example.job_finder_app.data.remote.model.SuccessResponse
 import com.example.job_finder_app.data.remote.model.UploadParametersRequest
 import com.example.job_finder_app.data.remote.model.UploadParametersResponse
+import com.example.job_finder_app.data.remote.model.UploadCvResponse
+import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.Streaming
@@ -66,4 +71,11 @@ interface JobFinderApi {
     @Streaming // means don't load the whole file into memory at once
     @GET("api/reports/{runId}")
     suspend fun downloadReport(@Path("runId") runId: Int): Response<ResponseBody>
+
+    @GET ("api/user_setup_status")
+    suspend fun userSetupStatus(): Response<SetupStatusResponse>
+
+    @Multipart
+    @POST("api/upload_cv")
+    suspend fun uploadCv(@Part file: MultipartBody.Part): Response<UploadCvResponse>
 }
