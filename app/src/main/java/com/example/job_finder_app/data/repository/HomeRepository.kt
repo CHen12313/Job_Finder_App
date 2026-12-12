@@ -6,6 +6,7 @@ import com.example.job_finder_app.data.model.SetupStatus
 import com.example.job_finder_app.data.model.Skill
 import com.example.job_finder_app.data.remote.JobFinderApi
 import com.example.job_finder_app.data.remote.bodyOrThrow
+import com.example.job_finder_app.data.remote.model.JobDetailResponse
 import com.example.job_finder_app.data.remote.toJobCard
 import com.example.job_finder_app.data.remote.toReport
 import com.example.job_finder_app.data.remote.toSetupStatus
@@ -33,5 +34,10 @@ class HomeRepository(private val api: JobFinderApi){
     /** Onboarding progress for the "Finish setting up" card. */
     suspend fun getSetupStatus(): Result<SetupStatus> = runCatching{
         api.userSetupStatus().bodyOrThrow().status.toSetupStatus()
+    }
+
+    // For the individual job pages
+    suspend fun getJobDetail(jobId: String): Result<JobDetailResponse> = runCatching {
+        api.getJobDetail(jobId).bodyOrThrow()
     }
 }

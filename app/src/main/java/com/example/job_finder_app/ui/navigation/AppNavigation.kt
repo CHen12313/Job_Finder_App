@@ -83,7 +83,10 @@ fun AppNavigation() {
                 })
             }
             composable(BottomTab.Matches.route) {
-                MatchesScreen(onLoginClick = goToLogin)
+                MatchesScreen(
+                    onLoginClick = goToLogin,
+                    onJobClick = { id -> navController.navigate("job/$id") }
+                )
             }
             composable(BottomTab.Reports.route) {
                 ReportsScreen(onLoginClick = goToLogin)
@@ -112,6 +115,18 @@ fun AppNavigation() {
                 )
             }
 
+            composable("job/{jobId}") {
+                JobDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onLoginClick = goToLogin
+                )
+            }
+
         }
     }
+}
+
+@Composable
+fun JobDetailScreen(onBack: () -> Boolean, onLoginClick: () -> Unit) {
+    TODO("Not yet implemented")
 }
