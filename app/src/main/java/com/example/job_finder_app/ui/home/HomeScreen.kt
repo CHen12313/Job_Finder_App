@@ -44,6 +44,8 @@ fun HomeScreen(
     onViewAllMatchesClick: () -> Unit,
     onAllReportsClick: () -> Unit,
     onSeeAllSkillsClick: () -> Unit,
+    onUploadCvClick: () -> Unit = {},
+    onSearchSettingsClick: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -67,6 +69,8 @@ fun HomeScreen(
         runState = runState,
         onRunSearch = viewModel::runSearch,
         onResetRun = viewModel::resetRun,
+        onUploadCvClick = onUploadCvClick,
+        onSearchSettingsClick = onSearchSettingsClick,
     )
 }
 
@@ -83,6 +87,8 @@ fun HomeContent(
     runState: RunState = RunState.Idle,
     onRunSearch: () -> Unit = {},
     onResetRun: () -> Unit = {},
+    onUploadCvClick: () -> Unit = {},
+    onSearchSettingsClick: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -112,7 +118,7 @@ fun HomeContent(
                     HeroCard(
                         runState = runState,
                         onRunSearch = onRunSearch,
-                        onAdjustSearch = {},
+                        onAdjustSearch = onSearchSettingsClick,
                         onOpenReport = { id ->
                             state.reports.find { it.runId == id }?.let(onDownload)
                         },
@@ -121,8 +127,8 @@ fun HomeContent(
                 }
                 item {
                     SetupCard(
-                        state.setupStatus, onUploadCv = {},
-                        onSetSearch = {},
+                        state.setupStatus, onUploadCv = onUploadCvClick,
+                        onSetSearch = onSearchSettingsClick,
                         onGenerateReport = {})
                 }
                 item { TopMatchesCard(state.matches, onViewAllClick = onViewAllMatchesClick) }
