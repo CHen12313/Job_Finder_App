@@ -47,6 +47,7 @@ import com.example.job_finder_app.ui.theme.palette
 fun ProfileScreen(
     onLoginClick: () -> Unit,
     onLoggedOut: () -> Unit,
+    onCvClick: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,7 +55,8 @@ fun ProfileScreen(
         state = state,
         onRetry = viewModel::refresh,
         onLoginClick = onLoginClick,
-        onLogout = { viewModel.logout(onLoggedOut) })
+        onLogout = { viewModel.logout(onLoggedOut) },
+        onCvClick = onCvClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +65,8 @@ fun ProfileContent(
     state: ProfileUiState,
     onRetry: () -> Unit,
     onLoginClick: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onCvClick: () -> Unit = {}
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -148,7 +151,7 @@ fun ProfileContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column {
-                            ProfileMenuRow(Icons.Default.Description, "Your CV", onClick = {})
+                            ProfileMenuRow(Icons.Default.Description, "Your CV", onClick = onCvClick)
                             HorizontalDivider(color = MaterialTheme.palette.line)
                             ProfileMenuRow(Icons.Default.Tune, "Search settings", onClick = {})
                             HorizontalDivider(color = MaterialTheme.palette.line)

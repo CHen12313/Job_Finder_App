@@ -47,36 +47,41 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.job_finder_app.ui.theme.Job_Finder_AppTheme
 import com.example.job_finder_app.ui.theme.palette
 
-/** A file the user picked, read into memory, ready for CvViewModel.uploadFile(). */
 private class PickedFile(val bytes: ByteArray, val name: String, val mimeType: String)
 
-/**
- * Stateful wrapper, like LoginScreen: gets the ViewModel, opens the file picker, and passes
- * plain values and callbacks down to CvContent.
- */
+private val CV_MIME_TYPES = arrayOf("application/pdf", "text/plain")
+
 @Composable
 fun CvScreen(
     onBack: () -> Unit,
     onLoginClick: () -> Unit,
     viewModel: CvViewModel = viewModel(factory = CvViewModel.Factory)
 ) {
-    // TODO 1. Collect the state, the same line as LoginScreen.
-    // TODO 2. LaunchedEffect(state.notLoggedIn): if it's true, call onLoginClick(). Same as LoginScreen's loggedIn.
-    // TODO 3. val context = LocalContext.current  (readPickedFile needs it to open the file)
-    // TODO 4. The file picker:
-    //   val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> ... }
-    //   The lambda runs after the user picks a file. uri is null if they backed out, so return early then
-    //   (inside a lambda that's "return@rememberLauncherForActivityResult", or wrap the rest in if (uri != null)).
-    //   Otherwise call readPickedFile(context, uri), and if that isn't null, viewModel.uploadFile(its bytes, name, mimeType).
-    // TODO 5. Call CvContent with state and the callbacks. onPickFile is:
-    //   { pickFile.launch(arrayOf("application/pdf", "text/plain")) }   (the types the picker lets you choose)
-    //   The other callbacks are viewModel::startEditing, ::onDraftChange, ::cancelEditing, ::saveEdit.
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.notLoggedIn) {
+        if (state.notLoggedIn) onLoginClick()
+    }
+
+    val context = LocalContext.current
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val file = readPickedFile(context, uri)
+            if (file != null) viewModel.uploadFile(file.bytes, file.name, file.mimeType)
+        }
+    }
+
+    CvContent(
+        state = state,
+        onBack = onBack,
+        onPickFile = { pickFile.launch(CV_MIME_TYPES) },
+        onStartEditing = viewModel::startEditing,
+        onDraftChange = viewModel::onDraftChange,
+        onCancelEditing = viewModel::cancelEditing,
+        onSave = viewModel::saveEdit
+    )
 }
 
-/**
- * Stateless: draws whatever the state says. Everything it can do goes out through the callbacks,
- * which is what lets the previews below work without a server.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CvContent(
@@ -88,40 +93,160 @@ fun CvContent(
     onCancelEditing: () -> Unit,
     onSave: () -> Unit
 ) {
-    // TODO Scaffold with a TopAppBar, like ProfileContent:
-    //   title "Your CV"; navigationIcon = an IconButton(onClick = onBack) holding Icon(Icons.AutoMirrored.Filled.ArrowBack, ...).
-    //  Inside the Scaffold's { innerPadding -> }, pick one of three layouts:
-    //   - state.isLoading -> a Box filling the screen with a CircularProgressIndicator in the middle (copy ProfileContent).
-    //   - state.isEditing -> the edit view:
-    //       OutlinedTextField(value = state.draftText, onValueChange = onDraftChange), NOT singleLine,
-    //       with Modifier.fillMaxWidth().heightIn(min = 300.dp) so it's a big box.
-    //       A Row with OutlinedButton "Cancel" (onCancelEditing) and Button "Save" (onSave, enabled = state.canSave).
-    //       While state.isSaving, show a small spinner in the Save button, like the Login button.
-    //   - otherwise -> the read view:
-    //       If cvText is null: a Text like "No CV uploaded yet".
-    //       Else: a Card holding Text(state.cvText). CVs are long, so give the Column
-    //       Modifier.verticalScroll(rememberScrollState()) to let it scroll.
-    //       A Row with Button "Upload file" (onPickFile) and OutlinedButton "Edit" (onStartEditing,
-    //       only enabled when cvText isn't null). Disable both while state.isSaving.
-    //  In both edit and read view, show state.error under the buttons in MaterialTheme.colorScheme.error (like Login).
-    //  Colours: MaterialTheme.palette.ink for text, .muted for secondary text, Card colours like ProfileContent.
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("Your CV", fontWeight = FontWeight.SemiBold) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+            )
+        }
+    ) { innerPadding ->
+        when {
+            state.isLoading -> Box(
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+
+            state.isEditing -> CvEditView(state, innerPadding, onDraftChange, onCancelEditing, onSave)
+
+            else -> CvReadView(state, innerPadding, onPickFile, onStartEditing)
+        }
+    }
 }
 
-/**
- * Reads a picked file into a PickedFile, or returns null if it can't be read.
- * TODO:
- *  1. Bytes: context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
- *     ("use" closes the stream afterwards, like Python's "with open(...)".) If that's null, return null.
- *  2. Name: the picker doesn't give the real file name in the Uri, you ask for it:
- *     context.contentResolver.query(uri, null, null, null, null)?.use { cursor -> ... }
- *     Inside: cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME), then if cursor.moveToFirst(),
- *     cursor.getString(thatIndex). Fall back to "cv.pdf" if anything is null.
- *     The server checks the name's extension, so this matters.
- *  3. Type: context.contentResolver.getType(uri) ?: "application/octet-stream"
- *  4. Return PickedFile(bytes, name, type).
- */
+@Composable
+private fun CvReadView(
+    state: CvUiState,
+    innerPadding: androidx.compose.foundation.layout.PaddingValues,
+    onPickFile: () -> Unit,
+    onStartEditing: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .verticalScroll(rememberScrollState())   // CVs are long
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = onPickFile,
+                enabled = !state.isSaving,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (state.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(if (state.cvText == null) "Upload CV" else "Upload new file")
+                }
+            }
+            OutlinedButton(
+                onClick = onStartEditing,
+                enabled = state.cvText != null && !state.isSaving,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Edit")
+            }
+        }
+
+        Text(
+            text = "PDF or plain-text files only.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.palette.muted
+        )
+
+        if (state.error != null) {
+            Text(state.error, color = MaterialTheme.colorScheme.error)
+        }
+
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = state.cvText ?: "No CV uploaded yet. Upload one so we can match jobs to your skills.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.cvText == null) MaterialTheme.palette.muted else MaterialTheme.palette.ink,
+                modifier = Modifier.padding(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CvEditView(
+    state: CvUiState,
+    innerPadding: androidx.compose.foundation.layout.PaddingValues,
+    onDraftChange: (String) -> Unit,
+    onCancelEditing: () -> Unit,
+    onSave: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        OutlinedTextField(
+            value = state.draftText,
+            onValueChange = onDraftChange,
+            label = { Text("CV text") },
+            enabled = !state.isSaving,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp)
+        )
+
+        if (state.error != null) {
+            Text(state.error, color = MaterialTheme.colorScheme.error)
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onCancelEditing,
+                enabled = !state.isSaving,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Cancel")
+            }
+            Button(
+                onClick = onSave,
+                enabled = state.canSave,
+                modifier = Modifier.weight(1f)
+            ) {
+                if (state.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Save")
+                }
+            }
+        }
+    }
+}
+
 private fun readPickedFile(context: Context, uri: Uri): PickedFile? {
-    TODO("readPickedFile")
+    val resolver = context.contentResolver
+
+    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+
+    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+    } ?: "cv.pdf"
+
+    val mimeType = resolver.getType(uri) ?: "application/octet-stream"
+
+    return PickedFile(bytes, name, mimeType)
 }
 
 @Preview(showBackground = true)

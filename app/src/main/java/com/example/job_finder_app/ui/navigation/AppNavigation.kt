@@ -15,6 +15,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.job_finder_app.ui.cv.CvScreen
 import com.example.job_finder_app.ui.home.HomeScreen
 import com.example.job_finder_app.ui.login.LoginScreen
 import com.example.job_finder_app.ui.matches.MatchesScreen
@@ -92,7 +93,14 @@ fun AppNavigation() {
             composable(BottomTab.Profile.route) {
                 ProfileScreen(
                     onLoginClick = goToLogin,
-                    onLoggedOut = { navController.navigate("login") { popUpTo(0) } }
+                    onLoggedOut = { navController.navigate("login") { popUpTo(0) } },
+                    onCvClick = { navController.navigate("cv") }
+                )
+            }
+            composable("cv") {
+                CvScreen(
+                    onBack = { navController.popBackStack() },
+                    onLoginClick = goToLogin
                 )
             }
 
