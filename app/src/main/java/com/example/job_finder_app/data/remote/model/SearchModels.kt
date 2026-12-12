@@ -2,13 +2,30 @@ package com.example.job_finder_app.data.remote.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+
+object StringOrListSerializer : JsonTransformingSerializer<List<String>>(ListSerializer(String.serializer())) {
+    override fun transformDeserialize(element: JsonElement): JsonElement = when (element) {
+        is JsonArray -> element
+        is JsonNull -> JsonArray(emptyList())
+        is JsonPrimitive ->
+            if (element.content.isBlank()) JsonArray(emptyList()) else JsonArray(listOf(element))
+        else -> element
+    }
+}
 
 @Serializable
 data class SearchParameters(
-    val region: List<String> = emptyList(),
-    val query: List<String> = emptyList(),
-    val where: List<String> = emptyList(),
+    @Serializable(with = StringOrListSerializer::class) val region: List<String> = emptyList(),
+    @Serializable(with = StringOrListSerializer::class) val query: List<String> = emptyList(),
+    @Serializable(with = StringOrListSerializer::class) val where: List<String> = emptyList(),
     @SerialName("extra_parameters") val extraParameters: JsonObject? = null
 )
 
