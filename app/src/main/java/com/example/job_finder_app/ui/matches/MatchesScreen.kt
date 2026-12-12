@@ -1,16 +1,8 @@
 package com.example.job_finder_app.ui.matches
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -23,21 +15,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.job_finder_app.ui.home.components.CenteredMessage
-import com.example.job_finder_app.ui.home.components.JobRow
+import com.example.job_finder_app.ui.theme.palette
 
 @Composable
-fun MatchesScreen(onLoginClick: () -> Unit, viewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory)) {
+fun MatchesScreen(
+    onLoginClick: () -> Unit,
+    viewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory)
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     MatchesContent(state = state, onRetry = viewModel::refresh, onLoginClick = onLoginClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MatchesContent(state: MatchesUiState, onRetry: () -> Unit, onLoginClick: () -> Unit,) {
+fun MatchesContent(state: MatchesUiState, onRetry: () -> Unit, onLoginClick: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -56,30 +53,35 @@ fun MatchesContent(state: MatchesUiState, onRetry: () -> Unit, onLoginClick: () 
                 CircularProgressIndicator()
             }
 
-            is MatchesUiState.Content ->
+            is MatchesUiState.Content -> {
                 if (state.jobs.isEmpty()) {
                     CenteredMessage(
                         innerPadding,
                         "No matches yet. Generate a report to start matching jobs."
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.padding(innerPadding),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        items(state.jobs) { job ->
-                            // JobRow(job) wrapped in a Card
-                            Card(
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Box(Modifier.padding(16.dp)) { JobRow(job) }
+                    val palette = MaterialTheme.palette
+
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        factory = { ctx ->
+                            RecyclerView(ctx).apply {
+                                layoutManager = LinearLayoutManager(ctx)
+                                adapter =
+                                    JobAdapter(palette, onJobClick = { /* job detail later */ })
+                                clipToPadding = false
+                                val pad = (16 * resources.displayMetrics.density).toInt()
+                                setPadding(pad, pad, pad, pad)
                             }
+                        },
+                        update = { recyclerView ->
+                            (recyclerView.adapter as JobAdapter).submitList(state.jobs)
                         }
-                    }
+                    )
                 }
+            }
 
             MatchesUiState.NotLoggedIn -> CenteredMessage(
                 innerPadding,
