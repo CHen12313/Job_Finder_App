@@ -15,6 +15,7 @@ import com.example.job_finder_app.data.repository.RunRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -56,6 +57,19 @@ class HomeViewModel(
 
                 is NotLoggedInException -> HomeUiState.NotLoggedIn
                 else -> HomeUiState.Error(error.message ?: "Something went wrong")
+            }
+        }
+    }
+
+    //Written with AI
+    fun refreshSetupStatus() {
+        if (_uiState.value !is HomeUiState.Content) return
+
+        viewModelScope.launch {
+            repository.getSetupStatus().onSuccess { status ->
+                _uiState.update { current ->
+                    if (current is HomeUiState.Content) current.copy(setupStatus = status) else current
+                }
             }
         }
     }

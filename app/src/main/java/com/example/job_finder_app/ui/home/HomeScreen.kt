@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.job_finder_app.data.fake.fakeMatches
@@ -51,6 +55,17 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val runState by viewModel.runState.collectAsStateWithLifecycle()
+
+    // Re-check the setup flags whenever Home comes back into view (e.g. after the CV or search settings screen).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshSetupStatus()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     HomeContent(
         state = state,
         onRetry = viewModel::refresh,
@@ -129,7 +144,7 @@ fun HomeContent(
                     SetupCard(
                         state.setupStatus, onUploadCv = onUploadCvClick,
                         onSetSearch = onSearchSettingsClick,
-                        onGenerateReport = {})
+                        onGenerateReport = onRunSearch)
                 }
                 item { TopMatchesCard(state.matches, onViewAllClick = onViewAllMatchesClick) }
                 item { SkillsCard(state.skills, onSeeAllClick = onSeeAllSkillsClick) }
