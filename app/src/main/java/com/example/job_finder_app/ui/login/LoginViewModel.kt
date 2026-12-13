@@ -25,19 +25,37 @@ class LoginViewModel(private val repository: AuthRepository) : ViewModel() {
         _uiState.update{ it.copy(password = value, error = null) }
     }
     
+    // NOTE: The Turnstile verification handling below was written with AI (Claude Code).
+    fun onTurnstileToken(token: String?) {
+        _uiState.update { it.copy(turnstileToken = token) }
+    }
+
+    fun onTurnstileError(code: String) {
+        _uiState.update { it.copy(error = "Verification failed ($code). Please try again.") }
+    }
+
     fun submit() {
         val state = _uiState.value
         if (state.isLoading) return
+        val token = state.turnstileToken ?: return
 
         _uiState.update { it.copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
-            repository.login(state.username, state.password)
+            repository.login(state.username, state.password, token)
                 .onSuccess {
                     _uiState.update{ it.copy(isLoading = false, loggedIn = true) }
                 }
                 .onFailure { e ->
-                    _uiState.update { it.copy(error = e.message ?: "Login failed", isLoading = false) }
+                    // Turnstile tokens are single-use: reload the widget for the next attempt.
+                    _uiState.update {
+                        it.copy(
+                            error = e.message ?: "Login failed",
+                            isLoading = false,
+                            turnstileToken = null,
+                            turnstileResetKey = it.turnstileResetKey + 1
+                        )
+                    }
                 }
         }
     }

@@ -1,7 +1,6 @@
 package com.example.job_finder_app.data.repository
 
 import android.os.Build
-import com.example.job_finder_app.BuildConfig
 import com.example.job_finder_app.data.remote.ApiException
 import com.example.job_finder_app.data.remote.JobFinderApi
 import com.example.job_finder_app.data.remote.NotLoggedInException
@@ -14,7 +13,7 @@ import javax.security.auth.login.LoginException
 
 
 class AuthRepository(private val api: JobFinderApi) {
-    suspend fun login(username: String, password: String): Result<User> = runCatching {
+    suspend fun login(username: String, password: String, turnstileToken: String): Result<User> = runCatching {
         api.authUser()
         /** Get the csrf token */
         val response = api.login(
@@ -22,7 +21,7 @@ class AuthRepository(private val api: JobFinderApi) {
                 username = username.trim(),
                 password = password,
                 remember = true,
-                turnstileToken = BuildConfig.TURNSTILE_TOKEN
+                turnstileToken = turnstileToken
             )
         )
 

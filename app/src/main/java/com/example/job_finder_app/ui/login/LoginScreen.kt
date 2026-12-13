@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,7 +42,17 @@ fun LoginScreen(
         state = state,
         onUsernameChange = viewModel::onUsernameChange,
         onPasswordChange = viewModel::onPasswordChange,
-        onSubmit = viewModel::submit
+        onSubmit = viewModel::submit,
+        // NOTE: The Turnstile verification on this screen was written with AI (Claude Code).
+        turnstile = {
+            TurnstileWidget(
+                action = "login",
+                resetKey = state.turnstileResetKey,
+                onToken = viewModel::onTurnstileToken,
+                onError = viewModel::onTurnstileError,
+                modifier = Modifier.fillMaxWidth().height(70.dp)
+            )
+        }
     )
 }
 
@@ -50,7 +61,8 @@ fun LoginContent(
     state: LoginUiState,
     onUsernameChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    turnstile: @Composable () -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -85,6 +97,8 @@ fun LoginContent(
             modifier = Modifier.fillMaxWidth(),
             visualTransformation = PasswordVisualTransformation()
         )
+
+        turnstile()
 
         Button(
             onClick = onSubmit,
@@ -125,7 +139,7 @@ private fun LoginEmptyPreview() {
 private fun LoginErrorPreview() {
     Job_Finder_AppTheme {
         LoginContent(
-            state = LoginUiState(username = "ling", password = "secret", error = "Invalid credentials"),
+            state = LoginUiState(username = "ling", password = "secret", turnstileToken = "preview", error = "Invalid credentials"),
             onUsernameChange = {},
             onPasswordChange = {},
             onSubmit = {}

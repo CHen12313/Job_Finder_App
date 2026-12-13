@@ -25,16 +25,16 @@ android {
             // Django dev server on the host machine, tunnelled over adb — run `adb reverse tcp:8000 tcp:8000`
             // after each emulator boot. Not 10.0.2.2: Android 17 blocks private-network IPs without ACCESS_LOCAL_NETWORK.
             buildConfigField("String", "BASE_URL", "\"http://127.0.0.1:8000/\"")
-            // Cloudflare's dummy Turnstile token. Only passes when the server uses a Turnstile *test* secret
-            // (1x0000000000000000000000000000000AA). Production rejects it.
-            buildConfigField("String", "TURNSTILE_TOKEN", "\"XXXX.DUMMY.TOKEN.XXXX\"")
+            // Cloudflare's always-pass Turnstile test site key. Its tokens only pass when the server uses a
+            // Turnstile *test* secret (1x0000000000000000000000000000000AA). (Turnstile setup written with AI.)
+            buildConfigField("String", "TURNSTILE_SITE_KEY", "\"1x00000000000000000000AA\"")
         }
         release {
             // Production: AWS ALB terminates TLS and forwards to the Django container.
             // Use the apex host — the server 301/308-redirects www to it.
             buildConfigField("String", "BASE_URL", "\"https://job-finder.co/\"")
-            // No real token yet: release login fails with 403 until the Turnstile WebView replaces this.
-            buildConfigField("String", "TURNSTILE_TOKEN", "\"\"")
+            // Production Turnstile site key, the same one the web frontend uses. (Turnstile setup written with AI.)
+            buildConfigField("String", "TURNSTILE_SITE_KEY", "\"0x4AAAAAAFFoOdPR1BEz5QtK\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
