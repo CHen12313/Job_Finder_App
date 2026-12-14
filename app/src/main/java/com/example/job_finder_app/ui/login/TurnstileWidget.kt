@@ -97,7 +97,7 @@ private class TurnstileBridge(
 }
 
 /** The page origin Turnstile sees. Must be an allowed hostname for the site key and on the server. */
-private const val TURNSTILE_ORIGIN = "https://job-finder.co/"
+private const val TURNSTILE_ORIGIN = "https://prospexjobs.com/"
 
 private fun turnstileHtml(siteKey: String, action: String) = """
 <!DOCTYPE html>
